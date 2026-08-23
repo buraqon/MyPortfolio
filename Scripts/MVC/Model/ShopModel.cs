@@ -15,6 +15,9 @@ namespace HippoLib.MVC
         public event Action<int> OnDayChanged;
         public event Action<CustomerModel> OnCustomerArrived;
         public event Action OnCustomerLeft;
+        public event Action<Item, int> OnSaleAccepted;
+        public event Action OnOfferRejected;
+        public event Action<CustomerMood, int> OnHaggleStarted;
 
         private readonly List<Item> _inventory = new();
         private readonly float _minimumPriceRatio;
@@ -43,7 +46,18 @@ namespace HippoLib.MVC
 
             OnGoldChanged?.Invoke(Gold);
             OnStockChanged?.Invoke(item);
+            OnSaleAccepted?.Invoke(item, salePrice);
             return true;
+        }
+
+        public void RejectCurrentOffer()
+        {
+            OnOfferRejected?.Invoke();
+        }
+
+        public void StartHaggle(CustomerMood mood, int attemptIndex)
+        {
+            OnHaggleStarted?.Invoke(mood, attemptIndex);
         }
 
         // Returns true if restock went through; false if not enough gold.

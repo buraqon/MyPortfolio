@@ -56,18 +56,60 @@ namespace HippoLib.MVC
 
             _isBound = true;
 
-            SetHaggleButtonsActive(_model.CurrentCustomer != null);
+            if (_model.CurrentCustomer != null)
+            {
+                OnCustomerArrived(_model.CurrentCustomer);
+            }
+            else
+            {
+                RefreshButtonStates();
+            }
         }
+
+        private CustomerModel _currentCustomer;
 
         private void OnDestroy()
         {
             if (_model == null) return;
             _model.OnCustomerArrived -= OnCustomerArrived;
             _model.OnCustomerLeft -= OnCustomerLeft;
+            UnsubscribeFromCurrentCustomer();
         }
 
-        private void OnCustomerArrived(CustomerModel customer) => SetHaggleButtonsActive(true);
-        private void OnCustomerLeft() => SetHaggleButtonsActive(false);
+        private void OnCustomerArrived(CustomerModel customer)
+        {
+            UnsubscribeFromCurrentCustomer();
+            _currentCustomer = customer;
+
+            if (_currentCustomer != null)
+            {
+                _currentCustomer.OnBudgetDepleted += RefreshButtonStates;
+                _currentCustomer.OnOfferChanged += OnOfferChanged;
+                _currentCustomer.OnWalkedAway += RefreshButtonStates;
+            }
+
+            RefreshButtonStates();
+        }
+
+        private void OnCustomerLeft()
+        {
+            UnsubscribeFromCurrentCustomer();
+            RefreshButtonStates();
+        }
+
+        private void OnOfferChanged(int offer)
+        {
+            RefreshButtonStates();
+        }
+
+        private void UnsubscribeFromCurrentCustomer()
+        {
+            if (_currentCustomer == null) return;
+            _currentCustomer.OnBudgetDepleted -= RefreshButtonStates;
+            _currentCustomer.OnOfferChanged -= OnOfferChanged;
+            _currentCustomer.OnWalkedAway -= RefreshButtonStates;
+            _currentCustomer = null;
+        }
 
         private void RegisterButtonCallbacks()
         {
@@ -77,12 +119,15 @@ namespace HippoLib.MVC
             if (_endDayButton != null && _controller != null) _endDayButton.clicked += _controller.OnEndDayPressed;
         }
 
-        private void SetHaggleButtonsActive(bool active)
+        private void RefreshButtonStates()
         {
-            if (_acceptButton != null) _acceptButton.SetEnabled(active);
-            if (_counterButton != null) _counterButton.SetEnabled(active);
-            if (_rejectButton != null) _rejectButton.SetEnabled(active);
-            if (_endDayButton != null) _endDayButton.SetEnabled(!active);
+            bool hasCustomer = _currentCustomer != null && !_currentCustomer.HasWalkedAway;
+            bool canHaggle = hasCustomer && _currentCustomer.CanHaggle;
+
+            if (_acceptButton != null) _acceptButton.SetEnabled(hasCustomer);
+            if (_counterButton != null) _counterButton.SetEnabled(canHaggle);
+            if (_rejectButton != null) _rejectButton.SetEnabled(hasCustomer);
+            if (_endDayButton != null) _endDayButton.SetEnabled(!hasCustomer);
         }
     }
 }

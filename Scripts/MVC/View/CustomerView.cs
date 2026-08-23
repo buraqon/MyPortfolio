@@ -51,6 +51,8 @@ namespace HippoLib.MVC
 
             _model.OnCustomerArrived += ShowCustomer;
             _model.OnCustomerLeft += HideCustomer;
+            _model.OnSaleAccepted += OnSaleAccepted;
+            _model.OnOfferRejected += OnOfferRejected;
 
             _isBound = true;
 
@@ -69,6 +71,8 @@ namespace HippoLib.MVC
             if (_model == null) return;
             _model.OnCustomerArrived -= ShowCustomer;
             _model.OnCustomerLeft -= HideCustomer;
+            _model.OnSaleAccepted -= OnSaleAccepted;
+            _model.OnOfferRejected -= OnOfferRejected;
             UnsubscribeFromCustomer();
         }
 
@@ -79,6 +83,7 @@ namespace HippoLib.MVC
             _currentCustomer = customer;
             _currentCustomer.OnOfferChanged += RefreshOffer;
             _currentCustomer.OnWalkedAway += OnCustomerWalkedAway;
+            _currentCustomer.OnBudgetDepleted += OnCustomerBudgetDepleted;
 
             if (_portraitImage != null)
             {
@@ -115,13 +120,19 @@ namespace HippoLib.MVC
                 _dialogueLabel.text = _currentCustomer.WalkAwayLine;
         }
 
-        public void ShowAcceptDialog()
+        private void OnCustomerBudgetDepleted()
+        {
+            if (_currentCustomer != null && _dialogueLabel != null)
+                _dialogueLabel.text = _currentCustomer.BudgetDepletedLine;
+        }
+
+        private void OnSaleAccepted(Item item, int price)
         {
             if (_currentCustomer != null && _dialogueLabel != null)
                 _dialogueLabel.text = _currentCustomer.AcceptLine;
         }
 
-        public void ShowRejectDialog()
+        private void OnOfferRejected()
         {
             if (_currentCustomer != null && _dialogueLabel != null)
                 _dialogueLabel.text = _currentCustomer.RejectLine;
@@ -137,6 +148,7 @@ namespace HippoLib.MVC
             if (_currentCustomer == null) return;
             _currentCustomer.OnOfferChanged -= RefreshOffer;
             _currentCustomer.OnWalkedAway -= OnCustomerWalkedAway;
+            _currentCustomer.OnBudgetDepleted -= OnCustomerBudgetDepleted;
             _currentCustomer = null;
         }
     }

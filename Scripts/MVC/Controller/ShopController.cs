@@ -9,20 +9,16 @@ namespace HippoLib.MVC
         [Header("Configuration")]
         public ShopConfig Config;
 
-        [Header("Views")]
-        public CustomerView CustomerView;
-
         public ShopModel Model { get; private set; }
 
         private Queue<CustomerData> _customerQueue = new();
         private int _customersServedToday;
 
         [Inject]
-        public void Construct(ShopModel model, ShopConfig config, [InjectOptional] CustomerView customerView)
+        public void Construct(ShopModel model, ShopConfig config)
         {
             Model = model;
             Config = config;
-            CustomerView = customerView;
         }
 
         private void Start()
@@ -84,7 +80,7 @@ namespace HippoLib.MVC
             return null;
         }
 
-        #region UI Button Handlers (Controller Entry Points)
+        #region Player Action Handlers (Controller Entry Points)
 
         public void OnAcceptPressed()
         {
@@ -93,9 +89,6 @@ namespace HippoLib.MVC
 
             if (Model.TrySellItem(customer.DesiredItem, customer.CurrentOffer))
             {
-                if (CustomerView != null) 
-                    CustomerView.ShowAcceptDialog();
-                
                 Model.ClearCurrentCustomer();
                 Invoke(nameof(SpawnNextCustomer), 1.5f);
             }
@@ -106,15 +99,19 @@ namespace HippoLib.MVC
             CustomerModel customer = Model.CurrentCustomer;
             if (customer == null) return;
 
-            // Player counters at base price
-            int askingPrice = customer.DesiredItem.Data.BasePrice;
-            bool counterSucceeded = customer.TryCounterOffer(askingPrice);
+            Model.StartHaggle(customer.Mood, customer.HaggleAttemptCount);
+        }
 
-            if (!counterSucceeded)
+        public void OnHagglePitchLocked(HaggleMinigameResult result)
+        {
+            CustomerModel customer = Model.CurrentCustomer;
+            if (customer == null) return;
+
+            bool counterSucceeded = customer.TryCounterOfferWithResult(result);
+            if (!counterSucceeded && customer.HasWalkedAway)
             {
-                // Customer walked away
-                Model.ClearCurrentCustomer();
-                Invoke(nameof(SpawnNextCustomer), 1.5f);
+                // Customer walked away — let dialog show for 3 seconds before clearing
+                Invoke(nameof(ClearAndSpawnNext), 3f);
             }
         }
 
@@ -123,11 +120,15 @@ namespace HippoLib.MVC
             CustomerModel customer = Model.CurrentCustomer;
             if (customer == null) return;
 
-            if (CustomerView != null) 
-                CustomerView.ShowRejectDialog();
-            
+            Model.RejectCurrentOffer();
+            // Let the reject dialog show for 3 seconds before clearing
+            Invoke(nameof(ClearAndSpawnNext), 3f);
+        }
+
+        private void ClearAndSpawnNext()
+        {
             Model.ClearCurrentCustomer();
-            Invoke(nameof(SpawnNextCustomer), 1.5f);
+            Invoke(nameof(SpawnNextCustomer), 0.5f);
         }
 
         public void OnEndDayPressed()

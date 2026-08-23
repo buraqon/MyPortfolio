@@ -23,5 +23,7 @@ namespace HippoLib.MVC
         public string RejectLine;
         [TextArea]
         public string WalkAwayLine;
+        [TextArea]
+        public string BudgetDepletedLine;
     }
 }

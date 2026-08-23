@@ -49,7 +49,7 @@ namespace HippoLib.MVC
             Container.Bind<ShopController>().FromComponentInHierarchy().AsSingle();
         }
 
-        // Not used  currently except CustomerView
+        // Not used currently except CustomerView & HaggleMinigameView
         private void BindViews()
         {
             Container.Bind<ShopView>().FromComponentInHierarchy().AsSingle();
@@ -58,6 +58,7 @@ namespace HippoLib.MVC
             Container.Bind<ResponseButtonsView>().FromComponentInHierarchy().AsSingle();
             Container.Bind<DailyProfitView>().FromComponentInHierarchy().AsSingle();
             Container.Bind<StockWarningView>().FromComponentInHierarchy().AsSingle();
+            Container.Bind<HaggleMinigameView>().FromComponentInHierarchy().AsSingle();
         }
     }
 }
